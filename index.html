@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Chatbot with Options</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --chat-bg: #ffffff;
+            --user-msg-bg: #007bff;
+            --user-msg-text: #ffffff;
+            --bot-msg-bg: #e9ecef;
+            --bot-msg-text: #333333;
+            --accent-color: #007bff;
+            --border-color: #dee2e6;
+            --option-bg: #ffffff;
+            --option-border: #007bff;
+            --option-text: #007bff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #chat-container {
+            width: 100%;
+            max-width: 500px;
+            height: 90vh;
+            background-color: var(--chat-bg);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #chat-header {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 1.25rem;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        #message-area {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 0.75rem 1rem;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+            position: relative;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--user-msg-bg);
+            color: var(--user-msg-text);
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background-color: var(--bot-msg-bg);
+            color: var(--bot-msg-text);
+            border-bottom-left-radius: 4px;
+        }
+
+        /* Options styling */
+        .options-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            align-self: flex-start;
+            width: 100%;
+        }
+
+        .option-chip {
+            background-color: var(--option-bg);
+            border: 1px solid var(--option-border);
+            color: var(--option-text);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .option-chip:hover {
+            background-color: var(--option-border);
+            color: white;
+        }
+
+        .option-chip.disabled {
+            opacity: 0.5;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        #input-area {
+            display: flex;
+            padding: 1rem;
+            background-color: #fff;
+            border-top: 1px solid var(--border-color);
+            gap: 0.5rem;
+        }
+
+        #user-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            outline: none;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        #user-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        #send-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+
+        #send-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Custom Scrollbar */
+        #message-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #message-area::-webkit-scrollbar-thumb {
+            background-color: rgba(0,0,0,0.1);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="chat-container">
+    <div id="chat-header">Nexus Personal Assistant</div>
+    <div id="message-area">
+        <!-- Messages will be injected here -->
+    </div>
+    <div id="input-area">
+        <input type="text" id="user-input" placeholder="How can I help you?" autocomplete="off">
+        <button id="send-btn">Send</button>
+    </div>
+</div>
+
+<script>
+    const messageArea = document.getElementById('message-area');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    const flows = {
+        "start": {
+            message: "Hello! I am Nexus, your personal life assistant. What shall we focus on today?",
+            options: ["Productivity", "Wellness", "Learning", "Leisure"]
+        },
+        "productivity": {
+            message: "Efficiency is key. What's on your mind?",
+            options: ["Set a Reminder", "To-Do List", "Focus Timer", "Main Menu"]
+        },
+        "wellness": {
+            message: "Taking care of yourself is important. How can I help?",
+            options: ["Guided Meditation", "Hydration Check", "Quick Workout", "Main Menu"]
+        },
+        "learning": {
+            message: "Knowledge is power. What would you like to explore?",
+            options: ["Daily Fact", "Language Practice", "Skill Paths", "Main Menu"]
+        },
+        "leisure": {
+            message: "Time to unwind! What are you in the mood for?",
+            options: ["Book Recommendations", "Music Playlists", "Game Suggestions", "Main Menu"]
+        },
+        "main menu": {
+            message: "Back to basics. What can I do for you now?",
+            options: ["Productivity", "Wellness", "Learning", "Leisure"]
+        },
+        "daily fact": {
+            message: "Did you know? Honey never spoils. Archaeologists have found pots of honey in ancient Egyptian tombs that are over 3,000 years old and still perfectly edible!",
+            options: ["Another Fact", "Main Menu"]
+        },
+        "another fact": {
+            message: "The shortest war in history lasted only 38 minutes! It was between Britain and Zanzibar on August 27, 1896.",
+            options: ["Back to Learning", "Main Menu"]
+        },
+        "back to learning": {
+            message: "What else should we learn today?",
+            options: ["Daily Fact", "Language Practice", "Skill Paths", "Main Menu"]
+        },
+        "default": {
+            message: "I'm specialized in helping you grow and stay organized. Try one of these categories:",
+            options: ["Productivity", "Wellness", "Learning", "Leisure"]
+        }
+    };
+
+    function addMessage(text, isUser, options = []) {
+        // Create message div
+        const messageDiv = document.createElement('div');
+        messageDiv.classList.add('message');
+        messageDiv.classList.add(isUser ? 'user-message' : 'bot-message');
+        messageDiv.textContent = text;
+        messageArea.appendChild(messageDiv);
+
+        // Add options if any
+        if (options && options.length > 0) {
+            const optionsContainer = document.createElement('div');
+            optionsContainer.classList.add('options-container');
+            
+            options.forEach(optionText => {
+                const chip = document.createElement('div');
+                chip.classList.add('option-chip');
+                chip.textContent = optionText;
+                chip.onclick = () => handleOptionClick(optionText, optionsContainer);
+                optionsContainer.appendChild(chip);
+            });
+            
+            messageArea.appendChild(optionsContainer);
+        }
+
+        messageArea.scrollTop = messageArea.scrollHeight;
+    }
+
+    function handleOptionClick(optionText, container) {
+        // Disable all chips in this container after selection
+        const chips = container.querySelectorAll('.option-chip');
+        chips.forEach(chip => chip.classList.add('disabled'));
+
+        // Handle as if user typed it
+        handleAction(optionText);
+    }
+
+    function handleAction(text) {
+        const userText = text.trim();
+        if (userText === "") return;
+
+        addMessage(userText, true);
+        userInput.value = "";
+
+        // Bot response simulation
+        setTimeout(() => {
+            const flowKey = userText.toLowerCase();
+            const flow = flows[flowKey] || flows["default"];
+            addMessage(flow.message, false, flow.options);
+        }, 600);
+    }
+
+    function handleSend() {
+        handleAction(userInput.value);
+    }
+
+    sendBtn.addEventListener('click', handleSend);
+
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            handleSend();
+        }
+    });
+
+    // Initial greeting
+    window.onload = () => {
+        setTimeout(() => {
+            addMessage(flows.start.message, false, flows.start.options);
+        }, 300);
+        userInput.focus();
+    };
+</script>
+
+</body>
+</html>
